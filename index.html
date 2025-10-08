@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Independência Financeira</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Estilização da barra de rolagem para um visual mais limpo */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white">Calculadora de Independência Financeira</h1>
+            <p class="text-gray-400 mt-2">Estime o patrimônio necessário para viver de renda.</p>
+        </header>
+
+        <main class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl">
+            <!-- Formulário de Entrada de Dados -->
+            <form id="calculatorForm" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div>
+                    <label for="monthlyExpenses" class="block text-sm font-medium text-gray-300 mb-2">Média Mensal de Gastos (R$)</label>
+                    <input type="number" id="monthlyExpenses" placeholder="Ex: 5000" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" required min="0.01" step="0.01">
+                </div>
+                <div>
+                    <label for="expectedReturn" class="block text-sm font-medium text-gray-300 mb-2">Rendimento Esperado Anual (%)</label>
+                    <input type="number" id="expectedReturn" placeholder="Ex: 8" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" required min="0" max="20" step="0.1">
+                </div>
+                <div>
+                    <label for="inflation" class="block text-sm font-medium text-gray-300 mb-2">Inflação Anual (%)</label>
+                    <input type="number" id="inflation" placeholder="Ex: 4.5" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" required min="0" max="15" step="0.1">
+                </div>
+                <div>
+                    <label for="currentAge" class="block text-sm font-medium text-gray-300 mb-2">Idade Atual</label>
+                    <input type="number" id="currentAge" placeholder="Ex: 30" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" required min="0" max="99">
+                </div>
+                <div>
+                    <label for="targetAge" class="block text-sm font-medium text-gray-300 mb-2">Idade Alvo para Viver de Renda</label>
+                    <input type="number" id="targetAge" placeholder="Ex: 60" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" required min="1" max="120">
+                </div>
+                <div class="md:col-span-2 flex items-end">
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition transform hover:scale-105">
+                        Calcular Projeção
+                    </button>
+                </div>
+            </form>
+
+            <!-- Seção de Alertas e Mensagens -->
+            <div id="alertMessage" class="hidden p-4 mb-6 text-sm text-red-200 bg-red-800 rounded-lg" role="alert"></div>
+
+            <!-- Seção de Resultados -->
+            <div id="results" class="hidden">
+                <h2 class="text-2xl font-bold text-center mb-6 text-white">Sua Projeção Financeira</h2>
+                
+                <!-- Cards com os resultados principais -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                    <div class="bg-gray-700 p-5 rounded-xl shadow-md text-center">
+                        <h3 class="text-sm font-medium text-gray-400">Média Anual de Gastos</h3>
+                        <p id="annualExpensesResult" class="text-2xl font-semibold text-green-400 mt-1"></p>
+                    </div>
+                    <div class="bg-gray-700 p-5 rounded-xl shadow-md text-center">
+                        <h3 class="text-sm font-medium text-gray-400">Patrimônio Necessário (Idade Alvo)</h3>
+                        <p id="requiredWealthResult" class="text-2xl font-semibold text-blue-400 mt-1"></p>
+                    </div>
+                    <div class="bg-gray-700 p-5 rounded-xl shadow-md text-center sm:col-span-2 lg:col-span-1">
+                        <h3 class="text-sm font-medium text-gray-400">Valor Necessário Hoje</h3>
+                        <p id="presentValueResult" class="text-2xl font-semibold text-yellow-400 mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- Tabela de projeção anual -->
+                <h3 class="text-xl font-bold mb-4 text-white">Projeção de Patrimônio Acumulado por Idade</h3>
+                <div class="bg-gray-700 rounded-xl shadow-md overflow-hidden">
+                    <div class="max-h-96 overflow-y-auto">
+                        <table class="w-full text-sm text-left text-gray-300">
+                            <thead class="text-xs text-gray-300 uppercase bg-gray-600 sticky top-0">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Idade</th>
+                                    <th scope="col" class="px-6 py-3">Patrimônio Acumulado Necessário</th>
+                                </tr>
+                            </thead>
+                            <tbody id="yearlyTableBody">
+                                <!-- Linhas da tabela serão inseridas aqui via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Aguarda o DOM estar completamente carregado
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('calculatorForm');
+            const resultsDiv = document.getElementById('results');
+            const alertMessageDiv = document.getElementById('alertMessage');
+
+            // Função para formatar números como moeda brasileira (BRL)
+            const formatCurrency = (value) => {
+                return new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL',
+                    minimumFractionDigits: 2,
+                }).format(value);
+            };
+            
+            // Função para exibir alertas
+            const showAlert = (message) => {
+                alertMessageDiv.textContent = message;
+                alertMessageDiv.classList.remove('hidden');
+                resultsDiv.classList.add('hidden');
+            };
+
+            // Evento de submissão do formulário
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+
+                // Esconde alertas e resultados antigos
+                alertMessageDiv.classList.add('hidden');
+                
+                // Obtenção e conversão dos valores de entrada
+                const monthlyExpenses = parseFloat(document.getElementById('monthlyExpenses').value);
+                const expectedReturn = parseFloat(document.getElementById('expectedReturn').value);
+                const inflation = parseFloat(document.getElementById('inflation').value);
+                const currentAge = parseInt(document.getElementById('currentAge').value, 10);
+                const targetAge = parseInt(document.getElementById('targetAge').value, 10);
+
+                // Validações dos dados de entrada
+                if (isNaN(monthlyExpenses) || isNaN(expectedReturn) || isNaN(inflation) || isNaN(currentAge) || isNaN(targetAge)) {
+                    showAlert('Por favor, preencha todos os campos com valores numéricos.');
+                    return;
+                }
+                if (monthlyExpenses <= 0) {
+                    showAlert('A média mensal de gastos deve ser maior que zero.');
+                    return;
+                }
+                if (targetAge <= currentAge) {
+                    showAlert('A idade alvo deve ser maior que a idade atual.');
+                    return;
+                }
+
+                // Cálculos financeiros
+                const annualExpenses = monthlyExpenses * 12;
+                const realReturnRateDecimal = (expectedReturn / 100) - (inflation / 100);
+
+                if (realReturnRateDecimal <= 0) {
+                    showAlert('O rendimento real (descontada a inflação) deve ser positivo. Com os valores atuais, seria impossível viver de renda.');
+                    return;
+                }
+
+                const requiredWealth = annualExpenses / realReturnRateDecimal;
+                const yearsToTarget = targetAge - currentAge;
+                const presentValue = requiredWealth / Math.pow(1 + realReturnRateDecimal, yearsToTarget);
+
+                // Exibição dos resultados principais
+                document.getElementById('annualExpensesResult').textContent = formatCurrency(annualExpenses);
+                document.getElementById('requiredWealthResult').textContent = formatCurrency(requiredWealth);
+                document.getElementById('presentValueResult').textContent = formatCurrency(presentValue);
+                
+                // Geração da tabela de projeção anual
+                const tableBody = document.getElementById('yearlyTableBody');
+                tableBody.innerHTML = ''; // Limpa a tabela anterior
+
+                for (let age = currentAge; age <= targetAge; age++) {
+                    const yearsRemaining = targetAge - age;
+                    const neededAtAge = requiredWealth / Math.pow(1 + realReturnRateDecimal, yearsRemaining);
+                    
+                    const row = document.createElement('tr');
+                    row.className = 'bg-gray-800 border-b border-gray-700 hover:bg-gray-600 transition';
+                    
+                    const ageCell = document.createElement('td');
+                    ageCell.className = 'px-6 py-4 font-medium text-white';
+                    ageCell.textContent = age;
+
+                    const wealthCell = document.createElement('td');
+                    wealthCell.className = 'px-6 py-4';
+                    wealthCell.textContent = formatCurrency(neededAtAge);
+
+                    row.appendChild(ageCell);
+                    row.appendChild(wealthCell);
+                    tableBody.appendChild(row);
+                }
+
+                // Mostra a seção de resultados e rola a tela para visualizá-los
+                resultsDiv.classList.remove('hidden');
+                resultsDiv.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+</html>
